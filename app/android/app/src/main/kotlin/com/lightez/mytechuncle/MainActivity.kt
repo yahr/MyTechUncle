@@ -51,6 +51,15 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         pendingCustomerId = intent.customerId()
+        // LightCall 상담 화면의 "내 화면 보여주기" 서비스 켜기·끄기(share.dart 가 부른다)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lightcall/projection").setMethodCallHandler { call, result ->
+            val i = Intent(this, ProjectionService::class.java)
+            when (call.method) {
+                "start" -> { startForegroundService(i); result.success(null) }
+                "stop" -> { stopService(i); result.success(null) }
+                else -> result.notImplemented()
+            }
+        }
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mtu/caller").apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {

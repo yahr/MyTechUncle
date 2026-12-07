@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'core.dart';
 import 'ds.dart';
 import 'ds_bars.dart';
+import 'lightcall.dart';
 import 'main.dart';
 import 'store.dart';
 import 'summary.dart';
@@ -447,7 +448,8 @@ class CustomerPage extends StatelessWidget {
                                 Expanded(
                                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                     Text('${r['title'] ?? ''}'),
-                                    if ('${r['content'] ?? ''}'.isNotEmpty) Text('${r['content']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: ink2)), // 전문은 눌러서 연다
+                                    if (stripPhotos('${r['content'] ?? ''}').isNotEmpty) Text(stripPhotos('${r['content']}'), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: ink2)), // 전문은 눌러서 연다
+                                    if (photoUrls('${r['content'] ?? ''}').isNotEmpty) Text('사진 ${photoUrls('${r['content']}').length}장', style: const TextStyle(color: mintInk, fontSize: 13)),
                                     if ('${r['next_action'] ?? ''}'.isNotEmpty) Text('다음 할 일: ${r['next_action']}', style: const TextStyle(color: ink2)),
                                   ]),
                                 ),
@@ -480,8 +482,9 @@ class _Section extends StatelessWidget {
 // ---------------- 입력 폼 ----------------
 /// 칸 정의 하나로 그리는 공용 폼. 저장하면 이전 화면으로 돌아가요.
 class _FormPage extends StatefulWidget {
-  const _FormPage({required this.title, required this.table, required this.fields, this.row, this.extra = const {}});
+  const _FormPage({required this.title, required this.table, required this.fields, this.row, this.extra = const {}, this.photos = false});
   final String title, table;
+  final bool photos; // 'content' 끝에 사진 주소를 붙여 저장해요(core.dart)
   final List<(String key, String label, {bool multiline, bool number})> fields;
   final Rec? row;
   final Rec extra;
@@ -491,11 +494,35 @@ class _FormPage extends StatefulWidget {
 
 class _FormPageState extends State<_FormPage> {
   late final ctl = {for (final f in widget.fields) f.$1: TextEditingController(text: '${widget.row?[f.$1] ?? widget.extra[f.$1] ?? ''}')};
-  bool saving = false;
+  bool saving = false, uploading = false;
+  List<String> photos = [];
+  static const maxPhotos = 6; // content 가 5000자까지라 주소가 글을 밀어내지 않게
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.photos) {
+      final c = ctl['content']!;
+      photos = photoUrls(c.text);
+      c.text = stripPhotos(c.text);
+    }
+  }
+
+  Future<void> _addPhoto() async {
+    setState(() => uploading = true);
+    try {
+      final url = await pickAndUploadPhoto();
+      if (url != null && mounted) setState(() => photos = [...photos, url]);
+    } catch (e) {
+      if (mounted) _toast(context, '$e');
+    }
+    if (mounted) setState(() => uploading = false);
+  }
 
   Future<void> _save() async {
     setState(() => saving = true);
     final row = <String, dynamic>{...widget.extra, for (final e in ctl.entries) e.key: e.value.text.trim()};
+    if (widget.photos) row['content'] = withPhotos(row['content'] as String, photos);
     if (widget.row != null) row['id'] = widget.row!['id'];
     try {
       await store.save(widget.table, row);
@@ -522,10 +549,54 @@ class _FormPageState extends State<_FormPage> {
                 keyboardType: f.number ? TextInputType.number : (f.multiline ? TextInputType.multiline : TextInputType.text),
               ),
             ),
+          if (widget.photos) _PhotoStrip(urls: photos, busy: uploading, canAdd: photos.length < maxPhotos, onAdd: _addPhoto, onRemove: (u) => setState(() => photos = [...photos]..remove(u))),
           const SizedBox(height: 8),
-          FilledButton(onPressed: saving ? null : _save, child: Text(saving ? '저장하는 중' : '저장')),
+          FilledButton(onPressed: saving || uploading ? null : _save, child: Text(saving ? '저장하는 중' : '저장')),
         ]),
       );
+}
+
+/// 상담 기록의 사진 줄: 올린 사진 썸네일(누르면 크게, ×로 빼기) + "사진 추가"
+class _PhotoStrip extends StatelessWidget {
+  const _PhotoStrip({required this.urls, required this.busy, required this.canAdd, required this.onAdd, required this.onRemove});
+  final List<String> urls;
+  final bool busy, canAdd;
+  final VoidCallback onAdd;
+  final void Function(String url) onRemove;
+
+  void _view(BuildContext context, String url) => showDialog<void>(
+        context: context,
+        builder: (_) => Dialog.fullscreen(
+          backgroundColor: Colors.black,
+          child: Stack(children: [
+            Positioned.fill(child: InteractiveViewer(child: Image.network(url, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Center(child: Text('사진을 불러오지 못했어요', style: TextStyle(color: Colors.white)))))),
+            SafeArea(child: Align(alignment: Alignment.topRight, child: IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(LucideIcons.x, color: Colors.white), tooltip: '닫기'))),
+          ]),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('사진', style: TextStyle(fontWeight: FontWeight.w500)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final u in urls)
+            Stack(children: [
+              InkWell(
+                onTap: () => _view(context, u),
+                child: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.network(u, width: 88, height: 88, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(width: 88, height: 88, color: subtle, child: const Icon(LucideIcons.imageOff, color: muted)))),
+              ),
+              Positioned(top: 0, right: 0, child: InkWell(onTap: () => onRemove(u), child: Container(width: 28, height: 28, decoration: const BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.only(topRight: Radius.circular(8), bottomLeft: Radius.circular(8))), child: const Icon(LucideIcons.x, size: 16, color: Colors.white)))),
+            ]),
+          if (canAdd)
+            OutlinedButton.icon(
+              onPressed: busy ? null : onAdd,
+              icon: busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(LucideIcons.imagePlus, size: 20),
+              label: Text(busy ? '올리는 중' : '사진 추가'),
+            ),
+        ]),
+        if (urls.isNotEmpty) const Padding(padding: EdgeInsets.only(top: 8), child: Text('저장하면 LightCall 서버에 올린 사진이 이 상담에 이어져요.', style: TextStyle(color: muted, fontSize: 13))),
+      ]);
 }
 
 class CustomerForm extends StatelessWidget {
@@ -557,6 +628,7 @@ class ConsultationForm extends StatelessWidget {
         title: row == null ? '상담 기록' : '상담 기록 수정',
         table: 'consultations',
         row: row,
+        photos: true,
         extra: {'customer_id': customerId, if (row == null) 'date': _today(), if (draft != null) 'content': draft},
         fields: const [
           ('date', '날짜', multiline: false, number: false),

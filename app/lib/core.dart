@@ -144,3 +144,19 @@ String formatWon(Object? v) {
   final s = i.abs().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',');
   return '${i < 0 ? '-' : ''}$s원';
 }
+
+// ---- 상담 내역 사진 ----
+// 사진은 LightCall 서버에 올리고, 주소를 상담 '나눈 이야기' 끝에 "[사진] 주소" 줄로 둔다(n8n 데이터 테이블 칸을 늘리지 않으려고).
+const _photoTag = '[사진] ';
+
+/// 내용 끝의 "[사진] 주소" 줄에서 http(s) 주소만
+List<String> photoUrls(String content) => [
+      for (final l in content.split('\n'))
+        if (l.startsWith(_photoTag) && RegExp(r'^https?://\S+$').hasMatch(l.substring(_photoTag.length).trim())) l.substring(_photoTag.length).trim(),
+    ];
+
+/// 사진 줄을 뺀 글
+String stripPhotos(String content) => content.split('\n').where((l) => !l.startsWith(_photoTag)).join('\n').trimRight();
+
+/// 글 뒤에 사진 줄을 붙여요
+String withPhotos(String text, List<String> urls) => [if (text.trim().isNotEmpty) text.trimRight(), for (final u in urls) '$_photoTag$u'].join('\n');

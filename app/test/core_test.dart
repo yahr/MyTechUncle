@@ -169,4 +169,28 @@ void main() {
       expect(formatWon(12000.0), '12,000원');
     });
   });
+
+  group('상담 사진 주소', () {
+    test('내용 끝의 [사진] 줄만 주소로 뽑아요', () {
+      const c = '첫 줄\n둘째 줄\n[사진] https://x.kr/u/a.jpg\n[사진] https://x.kr/u/b.jpg';
+      expect(photoUrls(c), ['https://x.kr/u/a.jpg', 'https://x.kr/u/b.jpg']);
+      expect(stripPhotos(c), '첫 줄\n둘째 줄');
+    });
+    test('사진이 없으면 그대로', () {
+      expect(photoUrls('그냥 글'), isEmpty);
+      expect(stripPhotos('그냥 글'), '그냥 글');
+    });
+    test('글과 사진을 다시 붙이고, 빈 글이면 사진 줄만 남아요', () {
+      expect(withPhotos('글', ['https://x.kr/u/a.jpg']), '글\n[사진] https://x.kr/u/a.jpg');
+      expect(withPhotos('', ['https://x.kr/u/a.jpg']), '[사진] https://x.kr/u/a.jpg');
+      expect(withPhotos('글', []), '글');
+    });
+    test('뽑았다가 다시 붙여도 같아요', () {
+      const c = '내용\n[사진] https://x.kr/u/a.jpg';
+      expect(withPhotos(stripPhotos(c), photoUrls(c)), c);
+    });
+    test('http(s)가 아닌 줄은 사진으로 보지 않아요', () {
+      expect(photoUrls('[사진] file:///etc/passwd\n[사진] javascript:1'), isEmpty);
+    });
+  });
 }

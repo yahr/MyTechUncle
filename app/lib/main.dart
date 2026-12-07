@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'core.dart';
 import 'ds.dart';
 import 'ds_bars.dart';
+import 'lightcall.dart';
 import 'screens.dart';
 import 'store.dart';
 
@@ -83,6 +84,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         builder: (context, _) => Scaffold(
           appBar: DsAppBar(title: '기술고문 노트', back: false, actions: [
             if (store.loading) const SizedBox(width: 44, height: 44, child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)))),
+            DsIconBtn(icon: LucideIcons.headset, label: 'LightCall 상담', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LightCallPage()))),
             DsIconBtn(icon: LucideIcons.refreshCw, label: '새로 불러오기', onTap: store.refresh),
           ]),
           body: Column(children: [
