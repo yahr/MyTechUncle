@@ -375,6 +375,7 @@ class CustomerPage extends StatelessWidget {
           return Scaffold(
             appBar: DsAppBar(title: '고객', actions: [
               DsIconBtn(icon: LucideIcons.pencil, label: '고객 정보 수정', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CustomerForm(row: c)))),
+              DsIconBtn(icon: LucideIcons.trash2, label: '고객 삭제', onTap: () => _delete(context, c, subs.length, cons.length)),
             ]),
             bottomNavigationBar: const _CallBar(),
             body: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 32), children: [
@@ -462,6 +463,36 @@ class CustomerPage extends StatelessWidget {
           );
         },
       );
+
+  /// 숨기기 방식: deleted_at 에 오늘 날짜를 넣어 목록·전화 수신 카드에서 빼요. 구독·상담 기록은 그대로 남아요.
+  Future<void> _delete(BuildContext context, Rec c, int subs, int cons) async {
+    final who = '${c['company'] ?? ''} ${c['name'] ?? ''}'.trim();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('고객을 지울까요?'),
+        content: Text('$who 고객이 목록과 전화 수신 카드에서 빠져요.\n구독 $subs건, 상담 $cons건 기록은 남아요.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), style: TextButton.styleFrom(foregroundColor: danger), child: const Text('고객 삭제')),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context), nav = Navigator.of(context);
+    try {
+      await store.save('customers', {'id': c['id'], 'deleted_at': DateTime.now().toIso8601String().substring(0, 10)});
+    } catch (e) {
+      if (context.mounted) _toast(context, '$e');
+      return;
+    }
+    nav.pop();
+    messenger.showSnackBar(SnackBar(
+      content: Text('$who 고객을 지웠어요'),
+      duration: const Duration(seconds: 8),
+      action: SnackBarAction(label: '되돌리기', onPressed: () => store.save('customers', {'id': c['id'], 'deleted_at': ''}).catchError((e) => <String, dynamic>{})),
+    ));
+  }
 }
 
 class _Section extends StatelessWidget {

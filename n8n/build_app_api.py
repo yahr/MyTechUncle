@@ -16,7 +16,7 @@ TABLES = {  # n8n 데이터 테이블 id
     'issues': 'qOun1OPB8Jw9PbS1',  # 카톡 '/해줘' 요청 (kakao/issue-bot.js)
 }
 COLUMNS = {  # 앱이 쓸 수 있는 칸과 형식 (s 문자, n 숫자, b 참거짓)
-    'customers': {'company': 's', 'name': 's', 'phone': 's', 'email': 's', 'industry': 's', 'memo': 's'},
+    'customers': {'company': 's', 'name': 's', 'phone': 's', 'email': 's', 'industry': 's', 'memo': 's', 'deleted_at': 's'},
     'applications': {'customer_id': 'n', 'product': 's', 'topic': 's', 'slot': 's', 'status': 's', 'calendar_link': 's', 'source': 's'},
     'subscriptions': {'customer_id': 'n', 'product': 's', 'start_date': 's', 'end_date': 's', 'amount': 'n', 'paid': 'b', 'status': 's'},
     'consultations': {'customer_id': 'n', 'date': 's', 'title': 's', 'content': 's', 'next_action': 's'},

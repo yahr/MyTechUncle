@@ -35,6 +35,10 @@ String subscriptionLabel(List<Map<String, dynamic>> subs, DateTime today) {
   return '구독 없음';
 }
 
+/// 지운(숨긴) 고객 빼기: deleted_at 에 날짜가 있으면 목록·검색·전화 수신 카드에서 빠져요. 기록은 남아요.
+List<Map<String, dynamic>> activeCustomers(List<Map<String, dynamic>> rows) =>
+    rows.where((r) => '${r['deleted_at'] ?? ''}'.isEmpty).toList();
+
 List<Map<String, dynamic>> ofCustomer(List<Map<String, dynamic>> rows, dynamic id) =>
     rows.where((r) => '${r['customer_id']}' == '$id').toList();
 

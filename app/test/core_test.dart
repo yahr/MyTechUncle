@@ -193,4 +193,16 @@ void main() {
       expect(photoUrls('[사진] file:///etc/passwd\n[사진] javascript:1'), isEmpty);
     });
   });
+
+  group('activeCustomers', () {
+    test('deleted_at 이 있는 고객은 빼요', () {
+      final rows = [
+        {'id': 1, 'company': '가'},
+        {'id': 2, 'company': '나', 'deleted_at': '2026-12-08'},
+        {'id': 3, 'company': '다', 'deleted_at': ''},
+        {'id': 4, 'company': '라', 'deleted_at': null},
+      ];
+      expect(activeCustomers(rows).map((r) => r['id']), [1, 3, 4]);
+    });
+  });
 }

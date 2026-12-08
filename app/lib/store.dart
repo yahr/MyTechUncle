@@ -25,7 +25,7 @@ void listenCallState() {
 typedef Rec = Map<String, dynamic>;
 
 class Store extends ChangeNotifier {
-  List<Rec> customers = [], applications = [], subscriptions = [], consultations = [], issues = [];
+  List<Rec> customers = [], _allCustomers = [], applications = [], subscriptions = [], consultations = [], issues = [];
   bool loading = false;
   String? error;
   DateTime? syncedAt;
@@ -72,12 +72,13 @@ class Store extends ChangeNotifier {
 
   void _apply(dynamic d) {
     List<Rec> rows(String k) => [for (final r in (d[k] as List? ?? [])) Rec.from(r)];
-    customers = rows('customers');
+    _allCustomers = rows('customers');
+    customers = activeCustomers(_allCustomers); // 지운 고객은 목록에서 빼고, 신청·상담에 붙은 이름 찾기용으로는 남겨요
     applications = rows('applications')..sort((a, b) => '${b['createdAt']}'.compareTo('${a['createdAt']}'));
     subscriptions = rows('subscriptions');
     consultations = rows('consultations');
     issues = rows('issues')..sort((a, b) => '${b['created_at']}'.compareTo('${a['created_at']}'));
   }
 
-  Rec? customer(dynamic id) => customers.where((c) => '${c['id']}' == '$id').firstOrNull;
+  Rec? customer(dynamic id) => _allCustomers.where((c) => '${c['id']}' == '$id').firstOrNull;
 }
